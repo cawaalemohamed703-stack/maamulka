@@ -1,216 +1,240 @@
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import "./App.css";
 
-const menus = {
-  home: {
-    title: "Welcome to Ebirr Service",
-    options: ["Ebirr Kaafi", "Coopay Ebirr", "NIB Ebirr", "Wegagen Ebirr", "AHADU Ebirr"],
-  },
-  kaafi: {
-    title: "Welcome to Ebirr Kaafi",
-    options: [
-      "Send Money", "Buy Airtime", "Buy Package", "Pay Bill",
-      "Cash In", "Cash Out", "Bank Transfer", "Merchant Payment",
-      "Check Balance", "Mini Statement", "Cardless Withdrawal", "More Services",
-    ],
-  },
-  more: {
-    title: "More Services",
-    options: [
-      "Receive Money", "QR Payment", "Remittance", "Utility Payment",
-      "Electricity Payment", "Water Payment", "School Fee",
-      "Government Payment", "Account Services", "Language",
-    ],
-  },
-  airtime: { title: "Buy Airtime", options: ["My Number", "Other Number"] },
-  package: { title: "Buy Package", options: ["Internet Package", "Voice Package", "SMS Package", "Combo Package"] },
-  bills: { title: "Pay Bill", options: ["Electricity", "Water", "Other Bills"] },
-  account: { title: "Account Services", options: ["Change PIN", "Account Information", "Transaction History", "Help"] },
-  language: { title: "Select Language", options: ["English", "Amharic"] },
-};
+const DEMO_PIN = "1234";
+const TRANSACTION_KEY = "ebirr-demo-transactions";
+const BALANCE_KEY = "ebirr-demo-balance";
 
-const flowNames = {
-  "Send Money": "Please Enter Receiver Mobile",
-  "Other Number": "Please Enter Mobile",
-  "My Number": "Please Enter Mobile",
-  "Cash In": "Please Enter Mobile",
-  "Cash Out": "Please Enter Mobile",
-  "Bank Transfer": "Please Enter Account Number",
-  "Merchant Payment": "Please Enter Merchant Number",
-  "QR Payment": "Please Enter QR Reference",
-  "Receive Money": "Please Enter Reference Number",
-  Electricity: "Please Enter Customer Number",
-  Water: "Please Enter Customer Number",
-  "Other Bills": "Please Enter Bill Reference",
-  "School Fee": "Please Enter Student Reference",
-  "Government Payment": "Please Enter Payment Reference",
-  "Internet Package": "Please Enter Mobile",
-  "Voice Package": "Please Enter Mobile",
-  "SMS Package": "Please Enter Mobile",
-  "Combo Package": "Please Enter Mobile",
-  "Change PIN": "Please Enter Current PIN",
-  Remittance: "Please Enter Reference Number",
-  "Cardless Withdrawal": "Please Enter Mobile",
-};
-
-const AMOUNT_SERVICES = [
-  "Send Money", "Buy Airtime", "Buy Package", "Cash In", "Cash Out",
-  "Bank Transfer", "Merchant Payment", "QR Payment", "Electricity",
-  "Water", "Other Bills", "School Fee", "Government Payment",
-  "Internet Package", "Voice Package", "SMS Package", "Combo Package",
+const MAIN_OPTIONS = [
+  "Ebirr Kaafi",
+  "Coopay Ebirr",
+  "NIB Ebirr",
+  "Wegagen Ebirr",
+  "AHADU Ebirr",
 ];
 
-const STORAGE_KEY = "ebirr-kaafi-demo-transactions";
+const KAAFI_OPTIONS = [
+  "Send Money",
+  "Buy Airtime",
+  "Buy Package",
+  "Pay Bill",
+  "Cash In",
+  "Cash Out",
+  "Bank Transfer",
+  "Merchant Payment",
+  "Check Balance",
+  "Mini Statement",
+  "More Services",
+];
+
+const MORE_OPTIONS = [
+  "Receive Money",
+  "Electricity Payment",
+  "Water Payment",
+  "School Fee",
+  "Account Information",
+  "Help",
+];
+
+function readStorage(key, fallback) {
+  try {
+    const saved = localStorage.getItem(key);
+    return saved === null ? fallback : JSON.parse(saved);
+  } catch {
+    return fallback;
+  }
+}
 
 export default function App() {
-  const [menu, setMenu] = useState("home");
-  const [history, setHistory] = useState([]);
+  const [page, setPage] = useState("main");
   const [step, setStep] = useState("menu");
   const [input, setInput] = useState("");
-  const [service, setService] = useState("");
-  const [recipient, setRecipient] = useState("");
-  const [recipientName, setRecipientName] = useState("");
-  const [amount, setAmount] = useState("");
-  const [message, setMessage] = useState("");
-  const [balance, setBalance] = useState(15450);
-  const [receipt, setReceipt] = useState(null);
-  const [transactions, setTransactions] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    } catch {
-      return [];
-    }
-  });
 
-  const current = menus[menu];
+  const [service, setService] = useState("");
+  const [mobile, setMobile] = useState("");
+  const [receiverName, setReceiverName] = useState("");
+  const [amount, setAmount] = useState("");
+
+  const [error, setError] = useState("");
+  const [receipt, setReceipt] = useState(null);
+
+  const [balance, setBalance] = useState(() =>
+    readStorage(BALANCE_KEY, 15450)
+  );
+
+  const [transactions, setTransactions] = useState(() =>
+    readStorage(TRANSACTION_KEY, [])
+  );
+
+  const options =
+    page === "main"
+      ? MAIN_OPTIONS
+      : page === "more"
+      ? MORE_OPTIONS
+      : KAAFI_OPTIONS;
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+    localStorage.setItem(BALANCE_KEY, JSON.stringify(balance));
+  }, [balance]);
+
+  useEffect(() => {
+    localStorage.setItem(
+      TRANSACTION_KEY,
+      JSON.stringify(transactions)
+    );
   }, [transactions]);
 
-  function openMenu(name) {
-    setHistory(old => [...old, menu]);
-    setMenu(name);
-    setStep("menu");
-    setInput("");
-    setMessage("");
-  }
-
-  function reset() {
-    setMenu("home");
-    setHistory([]);
-    setStep("menu");
+  function clearFields() {
     setInput("");
     setService("");
-    setRecipient("");
-    setRecipientName("");
+    setMobile("");
+    setReceiverName("");
     setAmount("");
-    setMessage("");
+    setError("");
     setReceipt(null);
   }
 
+  function resetHome() {
+    setPage("main");
+    setStep("menu");
+    clearFields();
+  }
+
+  function goToPage(nextPage) {
+    setPage(nextPage);
+    setStep("menu");
+    setInput("");
+    setError("");
+  }
+
   function goBack() {
-    setMessage("");
+    setError("");
     setInput("");
 
-    if (step === "confirm") return setStep("pin");
-    if (step === "pin") return setStep("amount");
-    if (step === "amount") return setStep(service === "Send Money" ? "name" : "recipient");
-    if (step === "name") return setStep("recipient");
+    if (step === "success") {
+      resetHome();
+      return;
+    }
+
+    if (step === "confirm") {
+      setStep("pin");
+      return;
+    }
+
+    if (step === "pin") {
+      setStep("amount");
+      return;
+    }
+
+    if (step === "amount") {
+      setStep(service === "Send Money" ? "name" : "mobile");
+      return;
+    }
+
+    if (step === "name") {
+      setStep("mobile");
+      return;
+    }
 
     if (step !== "menu") {
       setStep("menu");
       return;
     }
 
-    if (history.length) {
-      setMenu(history[history.length - 1]);
-      setHistory(old => old.slice(0, -1));
+    if (page === "more") {
+      goToPage("kaafi");
+    } else if (page === "kaafi") {
+      goToPage("main");
     } else {
-      setMenu("home");
+      resetHome();
     }
   }
 
-  function startFlow(name) {
-    setService(name);
+  function chooseService(selected) {
+    setService(selected);
     setInput("");
-    setMessage("");
+    setError("");
+    setMobile("");
+    setReceiverName("");
+    setAmount("");
+    setReceipt(null);
 
-    if (name === "Check Balance") return setStep("balance");
-    if (name === "Mini Statement" || name === "Transaction History") return setStep("statement");
-    if (name === "Help") return setStep("help");
-    if (name === "Account Information") return setStep("accountInfo");
-    setStep("recipient");
-  }
-
-  function selectOption() {
-    const number = Number(input.trim());
-
-    if (!Number.isInteger(number) || number < 1 || number > current.options.length) {
-      setMessage("Invalid selection. Please try again.");
-      return;
+    if (selected === "Check Balance") {
+      setStep("balance");
+    } else if (selected === "Mini Statement") {
+      setStep("statement");
+    } else if (selected === "Help") {
+      setStep("help");
+    } else if (selected === "Account Information") {
+      setStep("account");
+    } else {
+      setStep("mobile");
     }
-
-    const selected = current.options[number - 1];
-    setInput("");
-    setMessage("");
-
-    if (menu === "home") {
-      if (number === 1) return openMenu("kaafi");
-      setService(selected);
-      setStep("provider");
-      return;
-    }
-
-    const submenu = {
-      "More Services": "more",
-      "Buy Airtime": "airtime",
-      "Buy Package": "package",
-      "Pay Bill": "bills",
-      "Account Services": "account",
-      Language: "language",
-    };
-
-    if (submenu[selected]) return openMenu(submenu[selected]);
-    if (menu === "language") {
-      setService(selected);
-      setStep("languageResult");
-      return;
-    }
-
-    startFlow(selected);
   }
 
   function sendInput() {
-    setMessage("");
+    setError("");
 
-    if (step === "menu") return selectOption();
+    if (step === "menu") {
+      const number = Number(input.trim());
 
-    if (step === "provider") {
-      setStep("recipient");
+      if (
+        !Number.isInteger(number) ||
+        number < 1 ||
+        number > options.length
+      ) {
+        setError("Invalid selection. Please try again.");
+        return;
+      }
+
+      const selected = options[number - 1];
       setInput("");
+
+      if (page === "main") {
+        if (selected === "Ebirr Kaafi") {
+          goToPage("kaafi");
+        } else {
+          chooseService(selected);
+        }
+        return;
+      }
+
+      if (page === "kaafi" && selected === "More Services") {
+        goToPage("more");
+        return;
+      }
+
+      chooseService(selected);
       return;
     }
 
-    if (step === "recipient") {
+    if (step === "mobile") {
       const value = input.trim();
-      if (!/^[0-9]{4,15}$/.test(value)) {
-        setMessage("Please enter a valid number.");
+
+      if (!/^[0-9]{9,15}$/.test(value)) {
+        setError("Please enter a valid mobile number.");
         return;
       }
-      setRecipient(value);
+
+      setMobile(value);
       setInput("");
-      setStep(service === "Send Money" ? "name" : "amount");
+
+      if (service === "Send Money") {
+        setStep("name");
+      } else {
+        setStep("amount");
+      }
       return;
     }
 
     if (step === "name") {
       if (!input.trim()) {
-        setMessage("Please enter recipient name.");
+        setError("Please enter receiver name.");
         return;
       }
-      setRecipientName(input.trim().toUpperCase());
+
+      setReceiverName(input.trim().toUpperCase());
       setInput("");
       setStep("amount");
       return;
@@ -218,14 +242,17 @@ export default function App() {
 
     if (step === "amount") {
       const value = Number(input);
+
       if (!Number.isFinite(value) || value <= 0) {
-        setMessage("Please enter a valid amount.");
+        setError("Please enter a valid amount.");
         return;
       }
+
       if (value > balance) {
-        setMessage("Insufficient demo balance.");
+        setError("Insufficient demo balance.");
         return;
       }
+
       setAmount(String(value));
       setInput("");
       setStep("pin");
@@ -233,216 +260,258 @@ export default function App() {
     }
 
     if (step === "pin") {
-      if (!/^[0-9]{4}$/.test(input) || input !== "1234") {
-        setMessage("Incorrect demo PIN. Try again.");
+      if (input !== DEMO_PIN) {
+        setError("Incorrect PIN. Please try again.");
         setInput("");
         return;
       }
+
       setInput("");
       setStep("confirm");
       return;
     }
 
     if (step === "confirm") {
-      if (input.trim() !== "1") {
-        setMessage("Enter 1 to confirm, or press Back to cancel.");
+      if (input.trim() === "2") {
+        resetHome();
         return;
       }
 
-      const transaction = {
-        id: "DEMO" + Date.now().toString().slice(-9),
+      if (input.trim() !== "1") {
+        setError("Enter 1 to confirm or 2 to cancel.");
+        return;
+      }
+
+      const newReceipt = {
+        id: "DEMO-" + Date.now(),
         service,
-        recipient,
-        recipientName: recipientName || "DEMO CUSTOMER",
+        mobile,
+        receiverName: receiverName || "DEMO CUSTOMER",
         amount: Number(amount),
         date: new Date().toLocaleString(),
         status: "DEMO ONLY",
       };
 
-      setTransactions(old => [transaction, ...old]);
-      setBalance(old => old - Number(amount));
-      setReceipt(transaction);
+      setTransactions((old) => [newReceipt, ...old]);
+      setBalance((old) => old - Number(amount));
+      setReceipt(newReceipt);
       setInput("");
       setStep("success");
     }
   }
 
-  function renderContent() {
+  function getTitle() {
     if (step === "menu") {
-      return <>
-        <div className="ussd-title">{current.title}</div>
-        <div className="ussd-options">
-          {current.options.map((item, index) => <div key={item}>{index + 1}. {item}</div>)}
+      if (page === "main") return "Welcome to Ebirr Service";
+      if (page === "more") return "More Services";
+      return "Welcome to Ebirr Kaafi";
+    }
+
+    const titles = {
+      mobile: "Please Enter Mobile",
+      name: "Please Enter Receiver Name",
+      amount: "Please Enter Amount",
+      pin: "Please Enter PIN",
+      confirm: "Confirm Transaction",
+      balance: "Your Account Balance",
+      statement: "Mini Statement",
+      success: "Transaction Receipt",
+      help: "Ebirr Help",
+      account: "Account Information",
+    };
+
+    return titles[step] || "Ebirr Kaafi";
+  }
+
+  function renderDetails() {
+    if (step === "menu") {
+      return (
+        <div className="menu-list">
+          {options.map((option, index) => (
+            <div key={option}>
+              {index + 1}. {option}
+            </div>
+          ))}
         </div>
-        <input className="ussd-input" value={input} onChange={e => setInput(e.target.value)} inputMode="numeric" autoComplete="off" autoFocus />
-      </>;
-    }
-
-    if (step === "provider") {
-      return <>
-        <div className="ussd-title">{service}</div>
-        <p>Continue with this demo service.</p>
-      </>;
-    }
-
-    if (step === "recipient") {
-      return <>
-        <div className="ussd-title">{flowNames[service] || "Please Enter Information"}</div>
-        <input className="ussd-input" value={input} onChange={e => setInput(e.target.value)} inputMode="tel" autoFocus />
-      </>;
-    }
-
-    if (step === "name") {
-      return <>
-        <div className="ussd-title">Please Enter Recipient Name</div>
-        <input className="ussd-input" value={input} onChange={e => setInput(e.target.value)} autoFocus />
-      </>;
-    }
-
-    if (step === "amount") {
-      return <>
-        <div className="ussd-title">Please Enter Amount</div>
-        <input className="ussd-input" type="number" min="1" value={input} onChange={e => setInput(e.target.value)} autoFocus />
-      </>;
-    }
-
-    if (step === "pin") {
-      return <>
-        <div className="ussd-title">Please Enter PIN</div>
-        <input className="ussd-input" type="password" inputMode="numeric" maxLength={4} value={input} onChange={e => setInput(e.target.value.replace(/\D/g, "").slice(0, 4))} autoFocus />
-        <p className="demo-note">Demo PIN: 1234</p>
-      </>;
+      );
     }
 
     if (step === "confirm") {
-      return <>
-        <div className="ussd-title">Confirm Demo Transaction</div>
-        <div className="ussd-options">
-          Service: {service}<br />
-          Mobile: {recipient}<br />
-          Name: {recipientName || "DEMO CUSTOMER"}<br />
-          Amount: {amount} ETB<br /><br />
-          1. Confirm<br />
+      return (
+        <div className="details">
+          Service: {service}
+          <br />
+          Mobile: {mobile}
+          <br />
+          Name: {receiverName || "DEMO CUSTOMER"}
+          <br />
+          Amount: {amount} ETB
+          <br />
+          <br />
+          1. Confirm
+          <br />
           2. Cancel
         </div>
-        <input className="ussd-input" value={input} onChange={e => setInput(e.target.value)} inputMode="numeric" autoFocus />
-      </>;
+      );
     }
 
     if (step === "balance") {
-      return <>
-        <div className="ussd-title">Account Balance</div>
-        <p>Demo Balance: {balance.toLocaleString()} ETB</p>
-        <p className="demo-note">Simulation only. Not a live account.</p>
-      </>;
+      return (
+        <div className="balance-value">
+          {balance.toLocaleString()} ETB
+          <p className="small-note">Demo balance only.</p>
+        </div>
+      );
     }
 
-    if (step === "statement" || step === "notifications") {
-      const shown = step === "notifications"
-        ? transactions.filter(tx => tx.recipient === recipient)
-        : transactions;
+    if (step === "statement") {
+      if (transactions.length === 0) {
+        return <p>No transactions available.</p>;
+      }
 
-      return <>
-        <div className="ussd-title">{step === "notifications" ? "Demo Notifications" : "Mini Statement"}</div>
-        {shown.length === 0 ? <p>No demo transactions found.</p> :
-          <div className="ussd-options">
-            {shown.slice(0, 10).map(tx => <div key={tx.id}>
-              {tx.amount} ETB - {tx.recipientName}<br />
-              {tx.recipient} - {tx.status}<br /><br />
-            </div>)}
-          </div>}
-      </>;
-    }
-
-    if (step === "accountInfo") {
-      return <>
-        <div className="ussd-title">Account Information</div>
-        <p>Demo Account</p>
-        <p>Mobile: {recipient || "Not entered"}</p>
-      </>;
-    }
-
-    if (step === "help") {
-      return <>
-        <div className="ussd-title">Help Services</div>
-        <p>E-Birr Kaafi interface simulation.</p>
-        <p>Demo PIN: 1234</p>
-      </>;
-    }
-
-    if (step === "languageResult") {
-      return <>
-        <div className="ussd-title">Language Selected</div>
-        <p>{service}</p>
-      </>;
+      return (
+        <div className="statement-list">
+          {transactions.slice(0, 8).map((tx) => (
+            <div className="statement-item" key={tx.id}>
+              <strong>{tx.receiverName}</strong>
+              <br />
+              {tx.mobile}
+              <br />
+              {tx.amount} ETB
+              <br />
+              {tx.date}
+            </div>
+          ))}
+        </div>
+      );
     }
 
     if (step === "success") {
-      return <>
-        <div className="ussd-title success">Demo Transaction Recorded</div>
-        <div className="ussd-options receipt">
-          E-Birr Kaafi Demo<br /><br />
-          Transaction ID:<br />{receipt?.id}<br /><br />
-          Recipient: {receipt?.recipientName}<br />
-          Mobile: {receipt?.recipient}<br />
-          Amount: {receipt?.amount} ETB<br />
-          Date: {receipt?.date}<br /><br />
-          Status: DEMO ONLY<br />
+      return (
+        <div className="receipt">
+          <strong>E-Birr Kaafi Demo</strong>
+          <hr />
+          Reference: {receipt?.id}
+          <br />
+          Receiver: {receipt?.receiverName}
+          <br />
+          Mobile: {receipt?.mobile}
+          <br />
+          Amount: {receipt?.amount} ETB
+          <br />
+          Date: {receipt?.date}
+          <br />
+          <br />
+          <strong>DEMO ONLY</strong>
+          <br />
           No real money transferred.
         </div>
-      </>;
+      );
+    }
+
+    if (step === "account") {
+      return <p>This is a demo account.</p>;
+    }
+
+    if (step === "help") {
+      return <p>E-Birr Kaafi demonstration service.</p>;
     }
 
     return null;
   }
 
-  const finished = ["balance", "statement", "notifications", "accountInfo", "help", "languageResult", "success"].includes(step);
+  const needsInput = [
+    "menu",
+    "mobile",
+    "name",
+    "amount",
+    "pin",
+    "confirm",
+  ].includes(step);
 
   return (
     <main className="phone">
       <div className="status-bar">
-        <span>6:16</span>
-        <div className="status-icons"><span>◈</span><span>◉</span><span>▮ ▮</span><span className="battery">66</span></div>
+        <span className="clock">
+          {new Date().toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
+        </span>
+
+        <div className="status-right">
+          <span>◈</span>
+          <span>⌁</span>
+          <span>▮ ▮</span>
+          <span className="battery">66</span>
+        </div>
       </div>
 
-      <header className="top-bar">
-        <button aria-label="Notifications" onClick={() => setStep("notifications")}>♧</button>
-        <button aria-label="More" onClick={reset}>⋮</button>
+      <header className="toolbar">
+        <button type="button" aria-label="Search">⌕</button>
+        <button type="button" aria-label="More">⋮</button>
       </header>
 
-      <section className="screen">
-        <div className="ussd-box">
-          {renderContent()}
-          {message && <div className="error-message">{message}</div>}
-          <div className="button-row">
-            {finished ? <>
-              <button onClick={goBack}>Back</button>
-              <button onClick={reset}>Finish</button>
-            </> : <>
-              <button onClick={reset}>Cancel</button>
-              <span className="line">|</span>
-              <button onClick={sendInput}>Send</button>
-            </>}
+      <section className="dark-background">
+        <div className="ussd-dialog">
+          <h2>{getTitle()}</h2>
+
+          {renderDetails()}
+
+          {needsInput && (
+            <input
+              className="ussd-input"
+              type={step === "pin" ? "password" : "text"}
+              inputMode="text"
+              autoComplete="off"
+              value={input}
+              maxLength={step === "pin" ? 4 : undefined}
+              onChange={(event) => {
+                const value = event.target.value;
+
+                setInput(
+                  step === "pin"
+                    ? value.replace(/\D/g, "").slice(0, 4)
+                    : value
+                );
+
+                setError("");
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  sendInput();
+                }
+              }}
+              aria-label={getTitle()}
+            />
+          )}
+
+          {error && <p className="error-message">{error}</p>}
+
+          {step === "pin" && (
+            <p className="small-note">Demo PIN: 1234</p>
+          )}
+
+          <div className="dialog-actions">
+            <button type="button" onClick={goBack}>
+              Cancel
+            </button>
+
+            <span className="action-divider" />
+
+            <button
+              type="button"
+              onClick={step === "success" ? resetHome : sendInput}
+            >
+              {step === "success" ? "OK" : "Send"}
+            </button>
           </div>
         </div>
       </section>
 
-      <footer className="keyboard-tools">
-        <span>☻</span><span>▧</span><span>▤</span><span>⚙</span><span>•••</span>
-      </footer>
-
-      <div className="keyboard">
-        {["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"].map((line, i) =>
-          <div className="keyboard-row" key={i}>
-            {line.split("").map(key => <span key={key}>{key}</span>)}
-          </div>
-        )}
-        <div className="keyboard-row last-row">
-          <span>!#1</span><span>🌐</span><span>,</span>
-          <span className="space-key">English (UK)</span><span>.</span><span>↵</span>
-        </div>
+      <div className="bottom-bar">
+        <div />
       </div>
-      <div className="bottom-navigation"><div /></div>
     </main>
   );
 }
